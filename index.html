@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friend Sorting Activity</title>
+    
+    <style>
+        /* --- Global Styles & Resets --- */
+        :root {
+            --color-accent: #007aff;
+            --color-correct: #34c759;
+            --color-incorrect: #ff3b30;
+            --color-text: #333;
+            --color-text-muted: #6c757d;
+            --shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            --border-radius: 12px;
+            --btn-border-radius: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Comic Sans MS", cursive, sans-serif;
+            background: linear-gradient(135deg, #f3e5f5, #e1bee7);
+            color: var(--color-text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* --- Layout & Main Components --- */
+        .container { max-width: 1000px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 20px; flex-grow: 1; }
+        header { text-align: center; }
+        header h1 { margin-bottom: 10px; font-size: 2.5rem; }
+        .name-input-container { margin-bottom: 20px; }
+        
+        #student-name-input {
+            padding: 10px 15px; font-size: 1rem; font-family: inherit;
+            border-radius: 8px; border: 1px solid #ccc; width: 100%;
+            max-width: 400px; text-align: center;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            color: #333;
+        }
+        #student-name-input::placeholder { color: #333; opacity: 1; }
+        #student-name-input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.25); }
+
+        .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin-bottom: 20px; }
+
+        .btn {
+            color: white; border: 3px solid white;
+            border-radius: var(--btn-border-radius);
+            padding: 10px 25px; font-family: inherit; font-size: 1.2rem;
+            font-weight: bold; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s ease-in-out; position: relative; z-index: 1;
+        }
+        .btn:hover { transform: scale(1.1); }
+
+        #reset-btn { background-color: #32cd32; }
+        #check-btn { background-color: #1e90ff; }
+        #pdf-btn { background-color: #ff4500; }
+
+        .btn.highlight-check { animation: pulse-shadow 1.5s infinite; }
+        @keyframes pulse-shadow {
+            0% { box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+            50% { box-shadow: 0 8px 25px rgba(255, 215, 0, 0.7); }
+            100% { box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        }
+
+        .drop-zones { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; }
+        .drop-box {
+            background: rgba(255, 255, 255, 0.85); border: 2px dashed #ccc;
+            border-radius: var(--border-radius); padding: 20px;
+            min-height: 350px; /* Increased height for images */
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        .drop-box.drag-over { background-color: rgba(0, 122, 255, 0.1); border-color: var(--color-accent); }
+        
+        /* --- NEW Image Box Styles --- */
+        .box-image-container {
+            width: 100%;
+            height: 120px;
+            background-color: #f3e5f5;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        .box-image-container svg {
+            width: 70px;
+            height: 70px;
+        }
+        #in-person-box .box-image-container svg {
+            fill: #32cd32; /* Green to match reset button */
+        }
+        #online-box .box-image-container svg {
+            fill: #1e90ff; /* Blue to match check button */
+        }
+        
+        .box-header { font-size: 1.25rem; font-weight: bold; }
+        .box-header .count { font-weight: normal; color: var(--color-text-muted); }
+        #tile-container { height: 180px; display: flex; align-items: center; justify-content: center; }
+
+        .tile {
+            background: white; padding: 20px; border-radius: var(--border-radius); box-shadow: var(--shadow);
+            text-align: center; font-size: 1.2rem; line-height: 1.5; cursor: grab;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease, border-color 0.4s ease;
+            user-select: none; position: relative; border: 2px solid transparent;
+        }
+        .tile.current-tile { min-width: 80%; max-width: 500px; min-height: 120px; display: flex; align-items: center; justify-content: center; transform: scale(1.1); border-color: #007aff; animation: fadeInScale 0.5s ease forwards; }
+        .drop-box .tile { font-size: 1rem; width: 95%; padding: 10px; margin-bottom: 5px; animation: dropIn 0.3s ease; }
+        .tile.dragging { opacity: 0.5; transform: scale(1.15) rotate(3deg); cursor: grabbing; }
+
+        .tile.correct { border-color: var(--color-correct); box-shadow: 0 0 10px var(--color-correct); }
+        .tile.incorrect { border-color: var(--color-incorrect); box-shadow: 0 0 10px var(--color-incorrect); }
+
+        .read-aloud-btn { position: absolute; bottom: 10px; right: 10px; width: 36px; height: 36px; background-color: #f0f0f0; border: 1px solid #ddd; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background-color 0.2s, transform 0.2s; }
+        .read-aloud-btn:hover { background-color: #e0e0e0; transform: scale(1.1); }
+        .read-aloud-btn svg { width: 20px; height: 20px; fill: #555; }
+        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1.1); } }
+        @keyframes dropIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        footer { text-align: center; margin-top: auto; padding-top: 20px; color: var(--color-text-muted); font-style: italic; }
+        
+        .print-only { display: none; }
+        @media print {
+            body { font-family: "Comic Sans MS", cursive, sans-serif; background: none; padding: 1cm; color: black; }
+            header, .controls, footer, #tile-container, .name-input-container { display: none; }
+            .container { max-width: 100%; }
+            .print-only { display: block; margin-bottom: 20px; border-bottom: 1px solid #ccc; padding-bottom: 10px; }
+            .print-only h1 { font-size: 24pt; text-align: center; }
+            .print-header { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12pt; }
+            .drop-zones { display: block; }
+            .drop-box { page-break-inside: avoid; margin-bottom: 20px; border: 2px solid #d1c4e9; border-radius: var(--border-radius); background-color: #f3e5f5; width: 100%; padding: 10px; }
+            .box-image-container { display: none; } /* Hide image containers on print */
+            .box-header { font-weight: bold; text-align: center; padding: 5px; margin-bottom: 10px; }
+            #in-person-box .box-header { color: #2e7d32; }
+            #online-box .box-header { color: #1565c0; }
+            .drop-box .tile { box-shadow: none; border-radius: 8px; background-color: #ffffff; color: black; border: 2px solid #ccc; }
+            .tile.correct { border-color: var(--color-correct); background-color: #e8f5e9; }
+            .tile.incorrect { border-color: var(--color-incorrect); background-color: #ffebee; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="print-only">
+        <h1>Friend Sorting Activity</h1>
+        <div class="print-header">
+            <span id="print-student-name">Name: __________________________</span>
+            <span id="print-date"></span>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Friend Sorting Activity</h1>
+            <div class="name-input-container">
+                <input type="text" id="student-name-input" placeholder="Enter your name...">
+            </div>
+            <div class="controls">
+                <button id="reset-btn" class="btn">Reset</button>
+                <button id="check-btn" class="btn">Check Answers</button>
+                <button id="pdf-btn" class="btn">Save as Worksheet</button>
+            </div>
+        </header>
+
+        <main>
+            <div class="drop-zones">
+                <div id="in-person-box" class="drop-box" data-category="in-person">
+                    <!-- NEW Image Placeholder -->
+                    <div class="box-image-container">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                    </div>
+                    <div class="box-header">In-person Friend <span class="count" id="in-person-count">(0)</span></div>
+                </div>
+                <div id="online-box" class="drop-box" data-category="online">
+                    <!-- NEW Image Placeholder -->
+                    <div class="box-image-container">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6zm8 1c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zm0 5c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm-4 2h8v-1c0-1.33-2.67-2-4-2s-4 .67-4 2v1z"/></svg>
+                    </div>
+                    <div class="box-header">Online Friend <span class="count" id="online-count">(0)</span></div>
+                </div>
+            </div>
+
+            <div id="tile-container"></div>
+        </main>
+        
+        <footer><p>Click a box, press Left/Right arrow keys, or drag and drop to sort.</p></footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const sentences = [
+                { text: "We sit next to each other in class.", category: "in-person" }, { text: "I see them on the playground at recess.", category: "in-person" }, { text: "We walk home from school together.", category: "in-person" }, { text: "My teacher knows who they are.", category: "in-person" }, { text: "I have been to their house for a playdate.", category: "in-person" }, { text: "I only know them by their username.", category: "online" }, { text: "They use a cartoon picture instead of their real photo.", category: "online" }, { text: "I met them while playing a game online.", category: "online" }, { text: "We only talk through messages on an app.", category: "online" }, { text: "They asked me what school I go to.", category: "online" }
+            ];
+
+            const studentNameInput = document.getElementById('student-name-input');
+            const inPersonBox = document.getElementById('in-person-box');
+            const onlineBox = document.getElementById('online-box');
+            const tileContainer = document.getElementById('tile-container');
+            const resetBtn = document.getElementById('reset-btn');
+            const checkBtn = document.getElementById('check-btn');
+            const pdfBtn = document.getElementById('pdf-btn');
+
+            let currentSentences = [];
+            let currentIndex = 0;
+            let draggedTile = null;
+            let preferredVoice = null;
+
+            const synth = window.speechSynthesis;
+            const loadVoices = () => {
+                if (!('speechSynthesis' in window)) return;
+                const voices = synth.getVoices();
+                preferredVoice = voices.find(v => v.lang.startsWith('en') && v.name.includes('Google')) ||
+                               voices.find(v => v.lang.startsWith('en') && v.name.includes('Natural')) ||
+                               voices.find(v => v.lang.startsWith('en') && v.localService === false) ||
+                               voices.find(v => v.lang.startsWith('en'));
+            };
+            if ('speechSynthesis' in window) {
+                loadVoices();
+                if (speechSynthesis.onvoiceschanged !== undefined) {
+                    speechSynthesis.onvoiceschanged = loadVoices;
+                }
+            }
+            const speakText = (text) => {
+                if (!synth) return;
+                if (synth.speaking) synth.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                if (preferredVoice) { utterance.voice = preferredVoice; }
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                synth.speak(utterance);
+            };
+
+            const shuffleArray = (array) => { for (let i = array.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [array[i], array[j]] = [array[j], array[i]]; } };
+
+            const startGame = () => {
+                if (synth && synth.speaking) synth.cancel();
+                currentIndex = 0;
+                currentSentences = [...sentences];
+                shuffleArray(currentSentences);
+                studentNameInput.value = '';
+                checkBtn.classList.remove('highlight-check');
+                [inPersonBox, onlineBox].forEach(box => {
+                    // Clear only tiles, not the image and header
+                    box.querySelectorAll('.tile').forEach(tile => tile.remove());
+                });
+                showNextTile();
+                updateCounts();
+            };
+
+            const showNextTile = () => {
+                tileContainer.innerHTML = '';
+                if (currentIndex >= currentSentences.length) { checkBtn.classList.add('highlight-check'); checkBtn.focus(); return; }
+                const sentence = currentSentences[currentIndex];
+                const tile = document.createElement('div');
+                tile.className = 'tile current-tile';
+                tile.draggable = true;
+                const textSpan = document.createElement('span');
+                textSpan.textContent = sentence.text;
+                tile.appendChild(textSpan);
+                tile.dataset.category = sentence.category;
+                if ('speechSynthesis' in window) {
+                    const readBtn = document.createElement('button');
+                    readBtn.className = 'read-aloud-btn';
+                    readBtn.setAttribute('aria-label', 'Read sentence aloud');
+                    readBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`;
+                    readBtn.addEventListener('click', (e) => { e.stopPropagation(); speakText(sentence.text); });
+                    tile.appendChild(readBtn);
+                }
+                addTileEventListeners(tile);
+                tileContainer.appendChild(tile);
+            };
+            
+            const moveTileToBox = (tile, targetBox) => {
+                if (!tile || !targetBox) return;
+                if (synth && synth.speaking) synth.cancel();
+                tile.classList.remove('current-tile', 'correct', 'incorrect');
+                const readBtn = tile.querySelector('.read-aloud-btn');
+                if (readBtn) readBtn.remove();
+                targetBox.appendChild(tile);
+                updateCounts();
+                currentIndex++;
+                showNextTile();
+            };
+
+            const updateCounts = () => {
+                document.getElementById('in-person-count').textContent = `(${inPersonBox.querySelectorAll('.tile').length})`;
+                document.getElementById('online-count').textContent = `(${onlineBox.querySelectorAll('.tile').length})`;
+            };
+            
+            const checkAllAnswers = () => {
+                let correctCount = 0;
+                const allSortedTiles = document.querySelectorAll('.drop-box .tile');
+                if (allSortedTiles.length === 0) { alert('Sort some tiles first before checking!'); return; }
+                allSortedTiles.forEach(tile => {
+                    const placedCategory = tile.parentElement.dataset.category;
+                    const correctCategory = tile.dataset.category;
+                    tile.classList.remove('correct', 'incorrect');
+                    if (placedCategory === correctCategory) { tile.classList.add('correct'); correctCount++; } else { tile.classList.add('incorrect'); }
+                });
+                if (allSortedTiles.length === sentences.length) { alert(`Great job! You got ${correctCount} out of ${sentences.length} correct.`); } else { alert(`So far, you have ${correctCount} out of ${allSortedTiles.length} correct.`); }
+            };
+
+            function addTileEventListeners(tile) {
+                tile.addEventListener('dragstart', (e) => { draggedTile = e.target; setTimeout(() => e.target.classList.add('dragging'), 0); });
+                tile.addEventListener('dragend', () => { draggedTile.classList.remove('dragging'); draggedTile = null; });
+            }
+            [inPersonBox, onlineBox].forEach(box => {
+                box.addEventListener('click', () => { const ct = document.querySelector('.current-tile'); if(ct) moveTileToBox(ct, box); });
+                box.addEventListener('dragover', (e) => { e.preventDefault(); box.classList.add('drag-over'); });
+                box.addEventListener('dragleave', () => box.classList.remove('drag-over'));
+                box.addEventListener('drop', (e) => {
+                    e.preventDefault(); box.classList.remove('drag-over');
+                    if (draggedTile.classList.contains('current-tile')) { moveTileToBox(draggedTile, box); } else { box.appendChild(draggedTile); updateCounts(); draggedTile.classList.remove('correct', 'incorrect'); }
+                });
+            });
+            document.addEventListener('keydown', (e) => { const ct = document.querySelector('.current-tile'); if (!ct) return; if (e.key === 'ArrowLeft') moveTileToBox(ct, inPersonBox); else if (e.key === 'ArrowRight') moveTileToBox(ct, onlineBox); });
+            
+            resetBtn.addEventListener('click', startGame);
+            checkBtn.addEventListener('click', checkAllAnswers);
+            pdfBtn.addEventListener('click', () => {
+                const pne = document.getElementById('print-student-name');
+                const sn = studentNameInput.value.trim();
+                pne.textContent = sn ? `Name: ${sn}` : 'Name: __________________________';
+                document.getElementById('print-date').textContent = `Date: ${new Date().toLocaleDateString()}`;
+                window.print();
+            });
+            
+            startGame();
+        });
+    </script>
+</body>
+</html>
